@@ -1,14 +1,9 @@
-# blu-autoOpenVoiceTextChat
+# AutoOpenVoiceTextChat
 
-Automatically opens the text chat of any voice channel you join.
+Equicord user plugin: opens the text chat of a server voice or stage channel when you join it.
 
-## Features
-
-- Auto-opens text chat upon joining a voice channel.
-- Configurable delay before opening the chat.
-- Supports both standard voice channels and stage channels.
+Only joins you make in this Discord window count. Being moved by a moderator, joining from another device, or DM calls don't switch what you're reading.
 
 ## Settings
 
-- **Enabled**: Toggle the plugin functionality.
-- **Delay**: Set how long to wait (in milliseconds) before opening the text chat after joining.
+- **Delay**: how long to wait after joining before opening the chat, in milliseconds.

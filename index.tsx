@@ -1,65 +1,49 @@
-//// Plugin originally written for Equicord at 2026-02-16 by https://github.com/Bluscream, https://antigravity.google
-// region Imports
-import {
-    ChannelStore,
-    NavigationRouter,
-    SelectedChannelStore,
-    UserStore,
-} from "@webpack/common";
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
-import definePlugin from "@utils/types";
-import { Logger } from "@utils/Logger";
+import { definePluginSettings } from "@api/Settings";
+import definePlugin, { OptionType } from "@utils/types";
+import { ChannelStore, NavigationRouter, SelectedChannelStore } from "@webpack/common";
 
-import { settings } from "./settings";
-import { isVoiceChannel } from "./utils/channels";
-// endregion Imports
+const settings = definePluginSettings({
+    delay: {
+        type: OptionType.SLIDER,
+        description: "Delay before opening the text chat, in milliseconds.",
+        default: 500,
+        markers: [0, 250, 500, 1000, 2000, 5000]
+    }
+});
 
-import { pluginInfo } from "./info";
-export { pluginInfo };
+let timer: ReturnType<typeof setTimeout> | undefined;
 
-// region Variables
-const logger = new Logger(pluginInfo.id, pluginInfo.color);
-let lastChannelId: string | null = null;
-// endregion Variables
-
-// region Definition
 export default definePlugin({
-    name: pluginInfo.name,
-    description: pluginInfo.description,
-    authors: pluginInfo.authors,
+    name: "AutoOpenVoiceTextChat",
+    description: "Opens the text chat of a server voice channel when you join it.",
+    authors: [
+        { name: "Bluscream", id: 467777925790564352n },
+        { name: "b1uscr34m", id: 896443818935713853n },
+        { name: "Antigravity.AI", id: 0n }
+    ],
     settings,
 
-    onStart() {
-        lastChannelId = SelectedChannelStore.getVoiceChannelId() ?? null;
-        logger.log(`Plugin started. Initial voice channel: ${lastChannelId}`);
+    stop() {
+        clearTimeout(timer);
     },
 
     flux: {
-        VOICE_STATE_UPDATES({ voiceStates }) {
-            const me = UserStore.getCurrentUser();
-            if (!me) return;
+        VOICE_CHANNEL_SELECT({ channelId, currentVoiceChannelId }: { channelId: string | null; currentVoiceChannelId: string | null; }) {
+            clearTimeout(timer);
+            if (!channelId || channelId === currentVoiceChannelId) return;
+            const channel = ChannelStore.getChannel(channelId);
+            if (!channel?.guild_id || !channel.isGuildVocal()) return;
 
-            for (const s of voiceStates) {
-                if (s.userId === me.id) {
-                    const newChannelId = s.channelId ?? null;
-                    if (newChannelId && newChannelId !== lastChannelId) {
-                        const channel = ChannelStore.getChannel(newChannelId);
-                        // Only open if it's a voice channel or stage channel
-                        if (isVoiceChannel(channel)) {
-                            logger.log(`Joined voice channel ${newChannelId}, opening text chat...`);
-
-                            setTimeout(() => {
-                                // Double check we are still in that channel
-                                if (SelectedChannelStore.getVoiceChannelId() === newChannelId) {
-                                    NavigationRouter.transitionTo(`/channels/${channel.guild_id ?? "@me"}/${newChannelId}`);
-                                }
-                            }, settings.store.delay);
-                        }
-                    }
-                    lastChannelId = newChannelId;
-                }
-            }
+            timer = setTimeout(() => {
+                if (SelectedChannelStore.getVoiceChannelId() === channelId && SelectedChannelStore.getChannelId() !== channelId)
+                    NavigationRouter.transitionTo(`/channels/${channel.guild_id}/${channelId}`);
+            }, settings.store.delay);
         }
     }
 });
-// endregion Definition
