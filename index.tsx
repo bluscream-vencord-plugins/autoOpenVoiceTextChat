@@ -6,7 +6,7 @@
 
 import { definePluginSettings } from "@api/Settings";
 import definePlugin, { OptionType } from "@utils/types";
-import { ChannelStore, NavigationRouter, SelectedChannelStore } from "@webpack/common";
+import { ChannelRouter, ChannelStore, FluxDispatcher, SelectedChannelStore } from "@webpack/common";
 
 const settings = definePluginSettings({
     delay: {
@@ -41,8 +41,9 @@ export default definePlugin({
             if (!channel?.guild_id || !channel.isGuildVocal()) return;
 
             timer = setTimeout(() => {
-                if (SelectedChannelStore.getVoiceChannelId() === channelId && SelectedChannelStore.getChannelId() !== channelId)
-                    NavigationRouter.transitionTo(`/channels/${channel.guild_id}/${channelId}`);
+                if (SelectedChannelStore.getVoiceChannelId() !== channelId) return;
+                if (SelectedChannelStore.getChannelId() !== channelId) ChannelRouter.transitionToChannel(channelId);
+                FluxDispatcher.dispatch({ type: "CHANNEL_RTC_UPDATE_CHAT_OPEN", channelId, chatOpen: true });
             }, settings.store.delay);
         }
     }
