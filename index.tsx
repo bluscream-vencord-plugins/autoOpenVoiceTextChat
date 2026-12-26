@@ -35,8 +35,10 @@ export default definePlugin({
 
     flux: {
         VOICE_CHANNEL_SELECT({ channelId, currentVoiceChannelId }: { channelId: string | null; currentVoiceChannelId: string | null; }) {
+            // Clicking the channel you're already in, like the second click of a double click, keeps the pending open.
+            if (channelId && channelId === currentVoiceChannelId) return;
             clearTimeout(timer);
-            if (!channelId || channelId === currentVoiceChannelId) return;
+            if (!channelId) return;
             const channel = ChannelStore.getChannel(channelId);
             if (!channel?.guild_id || !channel.isGuildVocal()) return;
 
